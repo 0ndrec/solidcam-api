@@ -5,6 +5,42 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- `list_tools()` returned a blank first entry and dropped tools.  `GetToolName` /
+  `GetToolType` take a tool *tag*, not a zero-based position.  Tags start at 1, each tool
+  owns a run of tags, deleted tools leave gaps, and clamping fixtures also own tags.
+  `list_tools()` now gets each tool's tag from `GetToolTag` and returns tools in
+  SolidCAM's list order, without fixtures.  `Tool.index` is now the tool's tag, so
+  `get_tool(t.index)` round-trips.
+- `get_tool_type()` now returns `-1` for "no tool" instead of the raw COM value `65535`.
+- `get_tool_tag()`: SolidCAM treats `number` as a 0-based position in its tool list, not
+  the tool number as the vendor PDF says, so a tool number returned another tool's tag.
+  This is now documented, `position` and `turret` are sent as strings (their declared
+  COM type), and a result of `0` (no tool at that position) raises `SolidCAMAPIError`
+  instead of being returned as a tag.
+- `tool_sheet_count`, `get_tool_sheet_name()` and `list_tool_sheet_names()` failed on real
+  SolidCAM: they called `ToolSheetCount` / `GetToolSheetName`, which don't exist.  They now
+  call `ToolSheetTemplateCount` / `GetToolSheetTemplateName`.
+- `save_to_folder()` failed on real SolidCAM: it called `SaveToFolder`, which doesn't exist
+  (the PDF entry duplicates `Save`).  It now does the same as `save()`.
+- Added a test that checks every COM member the library calls against SolidCAM 2025's
+  `IAutomation` interface.  The mocked COM object accepts any name, which is how these
+  three slipped through.
+
+### Changed
+
+- **Breaking:** `ToolType` now holds SolidCAM's cutter-type codes (`DRILL = 0`,
+  `ROUGH_MILL = 1`, `END_MILL = 2`, … `CONVEX_TIP = 31`, `NONE = -1`), taken from
+  SolidCAM 2025 and checked against live tools.  The old `MILLING` / `TURNING` /
+  `WIRE_CUT` members came from the vendor PDF and were wrong: an end mill (2) was
+  reported as `TURNING` and a drill (0) as `NONE`.  `GetToolType` values for turning
+  tools are unverified.
+- **Breaking (typing):** `get_tool_tag(number, position="", station=0, turret="")`:
+  `position` and `turret` are now `str` and optional.  Integers still work at runtime.
+
 ## [0.2.0] - 2026-07-02
 
 ### Added

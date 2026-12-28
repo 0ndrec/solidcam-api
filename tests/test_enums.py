@@ -131,24 +131,50 @@ def test_target_define_by_all_value() -> None:
 # ---------------------------------------------------------------------------
 
 
-def test_tool_type_none_value() -> None:
-    assert ToolType.NONE == 0
+# Codes observed from a live SolidCAM 2025 instance.
+def test_tool_type_drill_is_zero() -> None:
+    assert ToolType(0) is ToolType.DRILL
 
 
-def test_tool_type_milling_value() -> None:
-    assert ToolType.MILLING == 1
+def test_tool_type_end_mill_is_two() -> None:
+    assert ToolType(2) is ToolType.END_MILL
 
 
-def test_tool_type_turning_value() -> None:
-    assert ToolType.TURNING == 2
+def test_tool_type_dove_mill_is_eleven() -> None:
+    assert ToolType(11) is ToolType.DOVE_MILL
 
 
-def test_tool_type_wire_cut_value() -> None:
-    assert ToolType.WIRE_CUT == 3
+def test_tool_type_none_is_minus_one() -> None:
+    assert ToolType.NONE == -1
+
+
+def test_tool_type_has_no_technology_members() -> None:
+    # The documented 0=none/1=milling/2=turning/3=wire-cut table is wrong;
+    # those members must not come back.
+    names = set(ToolType.__members__)
+    assert not names & {"MILLING", "TURNING", "WIRE_CUT"}
+
+
+def test_tool_type_matches_solidcam_2025_table() -> None:
+    # Decoded from the switch in ToolsItemsManager.dll (SolidCAM 2025).
+    solidcam_names = [
+        "TOOL_DRILL", "TOOL_ROUGH_MILL", "TOOL_END_MILL", "TOOL_ISCAR_PLH",
+        "TOOL_DRILL_SHAPED", "TOOL_ROUGH_MILL_SHAPED", "TOOL_END_MILL_SHAPED",
+        "TOOL_SLOT_MILL", "TOOL_LOLLIPOP_MILL", "TOOL_TAPER_MILL", "TOOL_CHAMFER_DRILL",
+        "TOOL_DOVE_MILL", "TOOL_TAP_MILL", "TOOL_THREAD_MILL", "TOOL_THREAD_TAPER_MILL",
+        "TOOL_BALL_NOSE", "TOOL_REAMER_MILL", "TOOL_BORE", "TOOL_CENTER_DRILL",
+        "TOOL_ENGRAVIING", "TOOL_FACE", "TOOL_SPOT", "TOOL_PROBE", "TOOL_BROACHING",
+        "TOOL_SAW", "TOOL_TAPER_BALL_NOSE", "TOOL_BARREL_MILL", "TOOL_BALL_BARREL_MILL",
+        "TOOL_BARREL_LENS_FORM", "TOOL_BARREL_TAPER", "TOOL_THREAD_WHIRLING",
+        "TOOL_CONVEX_TIP",
+    ]  # fmt: skip
+    for code, sc_name in enumerate(solidcam_names):
+        expected = sc_name.removeprefix("TOOL_").replace("ENGRAVIING", "ENGRAVING")
+        assert ToolType(code).name == expected
 
 
 def test_tool_type_is_int_comparable() -> None:
-    assert int(ToolType.WIRE_CUT) == 3
+    assert int(ToolType.END_MILL) == 2
 
 
 # ---------------------------------------------------------------------------

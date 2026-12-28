@@ -202,23 +202,23 @@ def test_tool_type_code_field() -> None:
 # ---------------------------------------------------------------------------
 
 
-def test_tool_type_milling_returns_enum() -> None:
-    t = Tool(0, "Endmill", 1)
-    assert t.type == ToolType.MILLING
+def test_tool_type_end_mill_code_returns_end_mill() -> None:
+    t = Tool(5, "Tool [13] (END MILL D10)", 2)
+    assert t.type is ToolType.END_MILL
 
 
-def test_tool_type_turning_returns_enum() -> None:
-    t = Tool(0, "Insert", 2)
-    assert t.type is ToolType.TURNING
+def test_tool_type_drill_code_returns_drill() -> None:
+    t = Tool(1, "Tool [1] (DRILL D5)", 0)
+    assert t.type is ToolType.DRILL
 
 
-def test_tool_type_wire_cut_returns_enum() -> None:
-    t = Tool(0, "Wire", 3)
-    assert t.type is ToolType.WIRE_CUT
+def test_tool_type_dove_mill_code_returns_dove_mill() -> None:
+    t = Tool(1, "Tool [27] (DOVE TAIL MILL D27.5 R0)", 11)
+    assert t.type is ToolType.DOVE_MILL
 
 
-def test_tool_type_none_returns_enum() -> None:
-    t = Tool(0, "Unknown", 0)
+def test_tool_type_minus_one_returns_none() -> None:
+    t = Tool(0, "", -1)
     assert t.type is ToolType.NONE
 
 

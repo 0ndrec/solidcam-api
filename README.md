@@ -305,7 +305,7 @@ All methods and properties are available directly on `SolidCAMClient`.
 | `.generate_gcode()` | Generate G-code for the entire part |
 | `.save(folder)` | Save to folder; returns the saved file path |
 | `.save_as(path)` | Save to a new file path |
-| `.save_to_folder(folder)` | Save to folder; returns the saved file path |
+| `.save_to_folder(folder)` | Same as `.save()` (SolidCAM has no separate `SaveToFolder`) |
 | `.close()` | Close the currently open CAM part |
 | `.exit()` | Close SolidCAM entirely |
 
@@ -348,11 +348,11 @@ All methods and properties are available directly on `SolidCAMClient`.
 |---|---|
 | `.tool_count` | Number of tools in the tool table |
 | `.tool_sheet_count` | Number of tool-sheet templates |
-| `.get_tool_name(index)` | Name of tool at *index* |
-| `.get_tool_type(index)` | Raw type code of tool at *index* |
-| `.get_tool_tag(number, position, station, turret)` | Unique tool tag by address |
-| `.get_tool(index)` | `Tool` dataclass at *index* |
-| `.list_tools()` | `list[Tool]` of all tools |
+| `.get_tool_name(index)` | Name of the tool that owns tag *index* (a tag, not a position; tags start at 1 and have gaps) |
+| `.get_tool_type(index)` | Cutter-type code (`ToolType`, e.g. `END_MILL`, `DRILL`) of the tool that owns tag *index*; `-1` if none |
+| `.get_tool_tag(number, position="", station=0, turret="")` | Tag of the tool at 0-based position *number* in SolidCAM's tool list (not the tool number) |
+| `.get_tool(index)` | `Tool` dataclass for the tool that owns tag *index* |
+| `.list_tools()` | `list[Tool]` of all tools in SolidCAM's list order; each `Tool.index` is the tool's tag |
 | `.set_operation_tool(operation_name, tool_tag)` | Assign a tool to an operation |
 | `.get_operation_tool_tag(operation_name)` | Tag of the tool used by an operation |
 | `.get_tool_sheet_name(index)` | Name of tool-sheet template at *index* |

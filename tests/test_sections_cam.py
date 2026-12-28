@@ -359,16 +359,20 @@ def test_save_as_raises_on_error(connected_client: SolidCAMClient, fake_com: Mag
 # ---------------------------------------------------------------------------
 
 
-def test_save_to_folder_calls_com(connected_client: SolidCAMClient, fake_com: MagicMock) -> None:
-    fake_com.SaveToFolder.return_value = r"C:\out\part.prz"
+def test_save_to_folder_calls_com_save(
+    connected_client: SolidCAMClient, fake_com: MagicMock
+) -> None:
+    # SolidCAM has no SaveToFolder; the PDF entry is a copy of Save.
+    fake_com.Save.return_value = r"C:\out\part.prz"
     result = connected_client.save_to_folder(r"C:\out")
-    assert isinstance(result, Path)
+    fake_com.Save.assert_called_once_with(r"C:\out")
+    assert result == Path(r"C:\out\part.prz")
 
 
 def test_save_to_folder_raises_on_error(
     connected_client: SolidCAMClient, fake_com: MagicMock
 ) -> None:
-    fake_com.SaveToFolder.return_value = 0
+    fake_com.Save.return_value = ""
     with pytest.raises(SolidCAMAPIError):
         connected_client.save_to_folder(r"C:\out")
 
