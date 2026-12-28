@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.3.0] - 2026-12-28
 
 ### Fixed
 
@@ -29,6 +29,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added a test that checks every COM member the library calls against SolidCAM 2025's
   `IAutomation` interface.  The mocked COM object accepts any name, which is how these
   three slipped through.
+- CI: the test matrix ran every job on Python 3.13, because `.python-version` pins 3.13
+  and `uv run` follows it.  Jobs now set `UV_PYTHON`, so 3.10, 3.11 and 3.12 are actually
+  tested.
+- CI: pushes to `master` now trigger CI (the workflow listed `main`, which doesn't exist).
+- Package metadata: the Changelog URL pointed to the nonexistent `main` branch.
 
 ### Changed
 
