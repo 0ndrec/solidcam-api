@@ -5,6 +5,10 @@ from __future__ import annotations
 from solidcam_api.models import Tool
 from solidcam_api.sections._base import _SectionBase
 
+#: ``GetToolType`` is declared as an unsigned 16-bit value, so SolidCAM's
+#: "no tool" code (-1) arrives as 0xFFFF.
+_COM_NO_TOOL_TYPE = 0xFFFF
+
 
 class ToolSection(_SectionBase):
     """Mixin exposing the *Tool* section of the SolidCAM Automation COM API.
@@ -43,93 +47,115 @@ class ToolSection(_SectionBase):
             ``Sheet_Full_HTML``, ``Sheet_Full_RTF``) known to SolidCAM.
 
         """
-        return int(self._com.ToolSheetCount)
+        # The vendor PDF calls this ``ToolSheetCount``; SolidCAM exposes
+        # ``ToolSheetTemplateCount``.
+        return int(self._com.ToolSheetTemplateCount)
 
     # ------------------------------------------------------------------
     # Tool query methods
     # ------------------------------------------------------------------
 
     def get_tool_name(self, index: int) -> str:
-        """Return the display name of the tool at *index*.
+        """Return the display name of the tool that owns tag *index*.
+
+        Despite the COM parameter name, *index* is a tool **tag**, not a
+        position.  Each tool owns a short run of consecutive tags (the tool
+        itself plus its sub-items), and any of them resolves to that tool.  A
+        tag from :meth:`get_operation_tool_tag` works here too.  Tags start at
+        1 and leave gaps where tools were deleted, so ``range(tool_count)``
+        does not visit every tool.  Use :meth:`list_tools`, or
+        :meth:`get_tool_tag` for one tool, to get valid tags.
 
         Args:
-            index: Zero-based index of the tool in the part's tool library.
-                Must be in the range ``[0, tool_count - 1]``.
+            index: Tool tag.  ``0``, negative values and unused tags are not
+                errors; they return an empty string.
 
         Returns:
-            Display name of the tool as shown in SolidCAM.
+            Display name of the tool as shown in SolidCAM, or ``""`` when no
+            tool owns the tag.
 
         """
         return str(self._com.GetToolName(index))
 
     def get_tool_type(self, index: int) -> int:
-        """Return the raw integer type code of the tool at *index*.
+        """Return the cutter-type code of the tool that owns tag *index*.
 
-        The raw code corresponds to :class:`~solidcam_api.enums.ToolType`:
-
-        * ``0`` — :attr:`~solidcam_api.enums.ToolType.NONE`
-        * ``1`` — :attr:`~solidcam_api.enums.ToolType.MILLING`
-        * ``2`` — :attr:`~solidcam_api.enums.ToolType.TURNING`
-        * ``3`` — :attr:`~solidcam_api.enums.ToolType.WIRE_CUT`
+        The code is the kind of cutter, not the machining technology.  Known
+        codes are listed in :class:`~solidcam_api.enums.ToolType` (for
+        example ``0`` = drill, ``2`` = end mill).
 
         Args:
-            index: Zero-based index of the tool in the part's tool library.
-                Must be in the range ``[0, tool_count - 1]``.
+            index: Tool tag, as for :meth:`get_tool_name`.
 
         Returns:
-            Raw integer tool-type code as returned by the COM API.
+            Cutter-type code.  ``-1`` (:attr:`~solidcam_api.enums.ToolType.NONE`)
+            when no tool owns the tag; the COM API reports this as ``65535``,
+            and it is converted here.
 
         """
-        return int(self._com.GetToolType(index))
+        code = int(self._com.GetToolType(index))
+        return -1 if code == _COM_NO_TOOL_TYPE else code
 
     def get_tool_tag(
         self,
         number: int,
-        position: int,
+        position: str = "",
         station: int = 0,
-        turret: int = 0,
+        turret: str = "",
     ) -> int:
-        """Return the unique tag (ID) of a tool identified by its address.
+        """Return the tag of the tool at position *number* in SolidCAM's tool list.
 
-        The tag returned by this method is used as the *tool_tag* argument in
-        :meth:`set_operation_tool` and :meth:`get_operation_tool_tag`.
+        The vendor reference calls *number* the tool number, but SolidCAM
+        treats it as a 0-based position in its tool list: ``get_tool_tag(0)``
+        is the first tool and ``get_tool_tag(tool_count - 1)`` the last,
+        whatever numbers those tools have.  To find the tag for a given tool
+        number, look the tool up in :meth:`list_tools`.
+
+        The tag can be passed to :meth:`set_operation_tool`,
+        :meth:`get_tool` and :meth:`get_tool_name`.
 
         Args:
-            number: Tool number as shown in the tool table.
-            position: Sub-position of the tool (e.g. insert position for
-                multi-edge turning tools).
-            station: Position in the turret magazine.  Pass ``0`` if not
-                applicable.
-            turret: Turret tag identifying which turret the tool belongs to.
-                Pass ``0`` if not applicable or for single-turret machines.
+            number: 0-based position in the tool list, from ``0`` to
+                :attr:`tool_count` - 1.
+            position: Tool sub-position.  SolidCAM declares it as a string.
+            station: Position in the turret.
+            turret: Turret tag.  SolidCAM declares it as a string.
+
+        Note:
+            *position*, *station* and *turret* made no difference on a
+            single-spindle milling machine in SolidCAM 2025.  They have not
+            been tested on multi-turret machines.
 
         Returns:
-            Integer tool tag (unique identifier) that can be passed to
-            :meth:`set_operation_tool`.
+            The tool's tag, which is the first tag of the run it owns.
 
         Raises:
-            SolidCAMAPIError: When the COM API reports a non-zero
-                ``LastError`` after the call.
+            SolidCAMAPIError: When no tool is at *number* (SolidCAM returns
+                tag ``0`` without setting ``LastError``), or when the COM API
+                reports a non-zero ``LastError``.
 
         """
-        tag = int(self._com.GetToolTag(number, position, station, turret))
+        from solidcam_api.exceptions import SolidCAMAPIError
+
+        tag = int(self._com.GetToolTag(number, str(position), station, str(turret)))
         self._raise_on_error("GetToolTag")
+        if tag == 0:
+            raise SolidCAMAPIError(
+                "GetToolTag", 0, f"no tool at position {number} of the tool list"
+            )
         return tag
 
     def get_tool(self, index: int) -> Tool:
-        """Return a :class:`~solidcam_api.models.Tool` for the entry at *index*.
-
-        Fetches the name and type code for the tool at the given index and
-        constructs a fully populated :class:`~solidcam_api.models.Tool`
-        dataclass instance.
+        """Return a :class:`~solidcam_api.models.Tool` for the tool owning tag *index*.
 
         Args:
-            index: Zero-based index of the tool in the part's tool library.
-                Must be in the range ``[0, tool_count - 1]``.
+            index: Tool tag, as for :meth:`get_tool_name`.  The ``index`` of
+                a tool returned by :meth:`list_tools` is a valid tag.
 
         Returns:
-            :class:`~solidcam_api.models.Tool` instance with ``index``,
-            ``name``, and ``type_code`` populated.
+            :class:`~solidcam_api.models.Tool` with ``index`` set to the tag
+            that was passed in.  When no tool owns the tag, ``name`` is
+            ``""`` and ``type_code`` is ``-1``.
 
         """
         return Tool(
@@ -141,17 +167,21 @@ class ToolSection(_SectionBase):
     def list_tools(self) -> list[Tool]:
         """Return all tools defined in the currently open CAM part.
 
-        Iterates over every index from ``0`` to :attr:`tool_count` - 1,
-        fetching each tool's name and type code, and constructs a
-        :class:`~solidcam_api.models.Tool` dataclass for each entry.
+        Gets each tool's tag with :meth:`get_tool_tag` for positions ``0`` to
+        :attr:`tool_count` - 1, then reads its name and type.  Clamping
+        fixtures are not included.  Each COM call goes through to SolidCAM,
+        so this costs three calls per tool.
 
         Returns:
-            Ordered list of :class:`~solidcam_api.models.Tool` instances,
-            one per tool in the part's tool library, sorted by their
-            zero-based index.
+            Tools in SolidCAM's tool-list order.  This is not sorted by tool
+            number or by tag.  Each tool's ``index`` is its tag.
+
+        Raises:
+            SolidCAMAPIError: When SolidCAM returns no tag for a position
+                below :attr:`tool_count`.
 
         """
-        return [self.get_tool(i) for i in range(self.tool_count)]
+        return [self.get_tool(self.get_tool_tag(i)) for i in range(self.tool_count)]
 
     # ------------------------------------------------------------------
     # Tool-operation assignment
@@ -218,7 +248,9 @@ class ToolSection(_SectionBase):
             Template name string as known to SolidCAM.
 
         """
-        return str(self._com.GetToolSheetName(index))
+        # The vendor PDF calls this ``GetToolSheetName``; SolidCAM exposes
+        # ``GetToolSheetTemplateName``.
+        return str(self._com.GetToolSheetTemplateName(index))
 
     def list_tool_sheet_names(self) -> list[str]:
         """Return the names of all available tool-sheet templates.

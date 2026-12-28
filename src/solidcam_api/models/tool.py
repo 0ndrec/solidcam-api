@@ -10,9 +10,13 @@ class Tool:
     """Represents a single tool entry from the SolidCAM tool library.
 
     Attributes:
-        index: Zero-based position of the tool in the part's tool list.
+        index: The tool's tag: the key that ``GetToolName`` / ``GetToolType``
+            look the tool up by.  Tags start at 1 and can have gaps, so this is
+            not a position in the tool table.  Passing it back to
+            :meth:`~solidcam_api.SolidCAMClient.get_tool` returns this tool.
         name: Display name of the tool as shown in SolidCAM.
-        type_code: Raw integer tool-type code returned by the COM API.
+        type_code: Cutter-type code (see :class:`~solidcam_api.enums.ToolType`),
+            ``-1`` when no tool owns the tag.
 
     """
 

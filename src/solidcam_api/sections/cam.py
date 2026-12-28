@@ -257,14 +257,15 @@ class CAMSection(_SectionBase):
         self._require_result(result, "SaveAs")
 
     def save_to_folder(self, folder: StrPath) -> Path:
-        """Save the open part into *folder*, mirroring the source directory structure.
+        """Save the open part to *folder*; identical to :meth:`save`.
 
-        Similar to :meth:`save`, but SolidCAM may replicate the original part's
-        relative directory hierarchy inside *folder*. The full path of the saved
-        file is returned.
+        The vendor reference lists a ``SaveToFolder`` method, but SolidCAM
+        has none.  The reference entry duplicates ``Save``, and its own
+        examples call ``Save``.  This method is kept for compatibility and
+        calls ``Save``.
 
         Args:
-            folder: Absolute path to the root destination directory.
+            folder: Absolute path to the destination directory.
 
         Returns:
             Full absolute path to the saved ``.prz`` file.
@@ -274,9 +275,7 @@ class CAMSection(_SectionBase):
                 indicating that the save operation failed.
 
         """
-        result = self._com.SaveToFolder(as_str(folder))
-        self._require_result(result, "SaveToFolder")
-        return Path(str(result))
+        return self.save(folder)
 
     # ------------------------------------------------------------------
     # Context manager for part lifecycle

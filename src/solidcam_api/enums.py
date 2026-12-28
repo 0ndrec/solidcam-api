@@ -50,12 +50,56 @@ class TargetDefineBy(IntEnum):
 
 
 class ToolType(IntEnum):
-    """Category of a tool entry."""
+    """Kind of cutter, as returned by ``GetToolType``.
 
-    NONE = 0
-    MILLING = 1
-    TURNING = 2
-    WIRE_CUT = 3
+    The SolidCAM Automation reference documents ``GetToolType`` as returning
+    0 = none, 1 = milling, 2 = turning, 3 = wire cut.  That is wrong: the value
+    is SolidCAM's internal cutter-type code.  Member names mirror SolidCAM's own
+    identifiers without the ``TOOL_`` prefix (``TOOL_END_MILL`` -> ``END_MILL``);
+    the only change is ``ENGRAVING``, which SolidCAM spells ``TOOL_ENGRAVIING``.
+
+    Values come from the type-code switch in SolidCAM 2025
+    (``ToolsItemsManager.dll``) and were checked against live tools: a drill
+    returns 0, an end mill 2 and a dovetail mill 11.
+
+    Turning tools have a separate SolidCAM numbering that overlaps these
+    values.  What ``GetToolType`` returns for a turning tool has not been
+    verified, so do not rely on this enum for turning tools.
+    """
+
+    NONE = -1
+    DRILL = 0
+    ROUGH_MILL = 1
+    END_MILL = 2
+    ISCAR_PLH = 3
+    DRILL_SHAPED = 4
+    ROUGH_MILL_SHAPED = 5
+    END_MILL_SHAPED = 6
+    SLOT_MILL = 7
+    LOLLIPOP_MILL = 8
+    TAPER_MILL = 9
+    CHAMFER_DRILL = 10
+    DOVE_MILL = 11
+    TAP_MILL = 12
+    THREAD_MILL = 13
+    THREAD_TAPER_MILL = 14
+    BALL_NOSE = 15
+    REAMER_MILL = 16
+    BORE = 17
+    CENTER_DRILL = 18
+    ENGRAVING = 19
+    FACE = 20
+    SPOT = 21
+    PROBE = 22
+    BROACHING = 23
+    SAW = 24
+    TAPER_BALL_NOSE = 25
+    BARREL_MILL = 26
+    BALL_BARREL_MILL = 27
+    BARREL_LENS_FORM = 28
+    BARREL_TAPER = 29
+    THREAD_WHIRLING = 30
+    CONVEX_TIP = 31
 
 
 class OperationType(IntEnum):
